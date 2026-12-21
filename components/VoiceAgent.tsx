@@ -27,6 +27,7 @@ const VoiceAgent: React.FC = () => {
   const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.DISCONNECTED);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const isMutedRef = useRef(false);
   
   // UI States
   const [infoCard, setInfoCard] = useState<InfoCardData | null>(null);
@@ -128,7 +129,7 @@ const VoiceAgent: React.FC = () => {
             const processor = inputCtx.createScriptProcessor(4096, 1, 1);
             
             processor.onaudioprocess = (e) => {
-              if (isMuted) return;
+              if (isMutedRef.current) return;
               const inputData = e.inputBuffer.getChannelData(0);
               const pcmBlob = createPcmBlob(inputData, inputCtx.sampleRate);
               sessionPromise.then(session => session.sendRealtimeInput({ media: pcmBlob }));
@@ -306,7 +307,13 @@ const VoiceAgent: React.FC = () => {
     setConnectionState(ConnectionState.DISCONNECTED);
   };
 
-  const toggleMute = () => setIsMuted(!isMuted);
+  const toggleMute = () => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      isMutedRef.current = next;
+      return next;
+    });
+  };
 
   useEffect(() => {
     return () => {
